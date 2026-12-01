@@ -1,13 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 80" width="340" height="80">
   <g transform="scale(0.8) translate(5, 5)">
-    <!-- Graduation Cap Icon -->
     <path d="M 50 25 L 80 40 L 50 55 L 20 40 Z" fill="#4f46e5" />
     <path d="M 35 48.5 V 65 C 35 72, 65 72, 65 65 V 48.5" fill="none" stroke="#4f46e5" stroke-width="6" stroke-linecap="round" />
     <path d="M 80 40 V 62 M 80 62 C 80 65, 78 68, 78 68" fill="none" stroke="#4f46e5" stroke-width="4" stroke-linecap="round" />
     <circle cx="78" cy="68" r="3" fill="#4f46e5" />
   </g>
 
-  <!-- PMB Text -->
   <text x="90" y="52"
     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     font-size="36"
@@ -15,11 +13,10 @@
     fill="#4f46e5"
     letter-spacing="-1">PMB</text>
 
-  <!-- KMK Text -->
-  <text x="175" y="52"
+  <text x="178" y="52"
     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     font-size="36"
     font-weight="300"
     fill="#4b5563"
-    letter-spacing="1">KMK</text>
+    letter-spacing="1">GEN-U</text>
 </svg>

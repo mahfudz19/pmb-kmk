@@ -11,7 +11,7 @@
       <span class="text-3xl">📜</span>
       <div>
         <h2 class="text-xl font-bold text-slate-900">Riwayat Pendaftaran</h2>
-        <p class="text-xs text-slate-500">Berikut adalah daftar riwayat gelombang pendaftaran Anda di PMB KMK.</p>
+        <p class="text-xs text-slate-500">Berikut adalah daftar riwayat gelombang pendaftaran Anda di PMB GEN-U.</p>
       </div>
     </div>
   </div>

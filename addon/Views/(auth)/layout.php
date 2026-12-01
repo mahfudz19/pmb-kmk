@@ -12,7 +12,7 @@
         <div class="flex items-center gap-3">
           <span class="text-xl font-extrabold tracking-tight text-white">Gen-U</span>
           <span class="h-5 w-px bg-white/25"></span>
-          <span class="text-sm font-medium text-slate-300 tracking-wide">PMB KMK</span>
+          <span class="text-sm font-medium text-slate-300 tracking-wide">PMB UNIVERAL</span>
         </div>
       </div>
 
@@ -41,7 +41,7 @@
         <div class="flex items-center gap-2.5">
           <span class="text-lg font-extrabold tracking-tight text-white">Gen-U</span>
           <span class="h-4 w-px bg-white/20"></span>
-          <span class="text-xs font-medium text-slate-300 tracking-wide">PMB KMK</span>
+          <span class="text-xs font-medium text-slate-300 tracking-wide">PMB UNIVERAL</span>
         </div>
       </div>
 

@@ -20,7 +20,7 @@
   </div>
   <div class="flex items-center gap-3">
     <span class="flex items-center justify-center w-6 h-6 bg-[#4368f5] text-white rounded-full text-xs font-bold flex-shrink-0">2</span>
-    <span class="text-xs sm:text-sm text-slate-200">Cari email dari <?= htmlspecialchars(env('MAIL_FROM_NAME', 'PMB KMK')) ?></span>
+    <span class="text-xs sm:text-sm text-slate-200">Cari email dari <?= htmlspecialchars(env('MAIL_FROM_NAME', 'PMB UNIVERAL')) ?></span>
   </div>
   <div class="flex items-center gap-3">
     <span class="flex items-center justify-center w-6 h-6 bg-[#4368f5] text-white rounded-full text-xs font-bold flex-shrink-0">3</span>

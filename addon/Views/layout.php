@@ -513,7 +513,7 @@ $isAuthPage = str_contains($currentPath, '/login') ||
       <div class="text-center space-y-2">
         <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-50 text-red-600 text-xl">⚠️</div>
         <h3 class="text-lg font-bold text-slate-900">Konfirmasi Keluar</h3>
-        <p class="text-xs text-slate-500 leading-relaxed">Apakah Anda yakin ingin keluar dari sistem portal PMB KMK?</p>
+        <p class="text-xs text-slate-500 leading-relaxed">Apakah Anda yakin ingin keluar dari sistem portal PMB GEN-U?</p>
       </div>
       <div class="flex gap-3">
         <button type="button" onclick="closeLogoutModal()" class="flex-1 py-2.5 px-4 bg-slate-155 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-colors cursor-pointer">

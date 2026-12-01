@@ -652,7 +652,7 @@
       <div class="space-y-2">
         <span class="bg-red-100 text-red-800 text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-wider">Hasil Pengumuman Seleksi</span>
         <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Mohon Maaf, Anda Belum Lolos</h2>
-        <p class="text-sm text-slate-500 leading-relaxed">Terima kasih telah mendaftar dan mengikuti seluruh proses seleksi PMB KMK tahun ini. Berdasarkan hasil rapat panitia seleksi, Anda dinyatakan belum berhasil lolos kuota seleksi utama program studi pilihan Anda kali ini.</p>
+        <p class="text-sm text-slate-500 leading-relaxed">Terima kasih telah mendaftar dan mengikuti seluruh proses seleksi PMB GEN-U tahun ini. Berdasarkan hasil rapat panitia seleksi, Anda dinyatakan belum berhasil lolos kuota seleksi utama program studi pilihan Anda kali ini.</p>
       </div>
 
       <?php if (!empty($selection_result['notes'])): ?>
