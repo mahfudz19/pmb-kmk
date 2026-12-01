@@ -24,7 +24,7 @@
           Mulai Perjalanan Akademik Anda Bersama <span class="text-[#f59e0b]">Gen-U</span>
         </h2>
         <p class="text-sm text-slate-300/90 leading-relaxed max-w-md">
-          Rasakan alur Penerimaan Mahasiswa Baru (PMB) online yang terintegrasi, transparan, dan efisien, langsung dari dasbor Gen-U.
+          Rasakan alur Penerimaan Mahasiswa Baru (PMB) online yang terintegrasi, transparan, dan efisien, langsung dari dashboard Gen-U.
         </p>
       </div>
 
