@@ -60,6 +60,7 @@ $activeTab = $_GET['tab'] ?? 'scoring';
           <tr class="border-b border-slate-150 text-[10px] font-bold text-slate-450 uppercase tracking-wider bg-slate-50/30">
             <th class="px-6 py-4">Calon Mahasiswa</th>
             <th class="px-6 py-4">Program Pilihan</th>
+            <th class="px-6 py-4 text-center">Ujian & Berkas</th>
             <th class="px-6 py-4 text-center">Keputusan</th>
             <th class="px-6 py-4 text-center">Publikasi</th>
             <th class="px-6 py-4">Prodi Penerimaan</th>
@@ -69,7 +70,7 @@ $activeTab = $_GET['tab'] ?? 'scoring';
         <tbody class="divide-y divide-slate-150 text-xs text-slate-650">
           <?php if (empty($candidates)): ?>
             <tr>
-              <td colspan="6" class="text-center py-12">
+              <td colspan="7" class="text-center py-12">
                 <div class="flex flex-col items-center justify-center space-y-3">
                   <div class="text-slate-300 text-5xl">🎓</div>
                   <h3 class="text-sm font-bold text-slate-700">Data Pendaftar Kosong</h3>
@@ -102,6 +103,37 @@ $activeTab = $_GET['tab'] ?? 'scoring';
                     <div class="text-[10px] text-slate-500 font-medium">3. <?= htmlspecialchars($c['program3_name']) ?></div>
                   <?php endif; ?>
                 </td>
+                <?php
+                $examSum = $exam_summary_map[$c['id']] ?? ['total' => 0, 'passed' => 0, 'failed' => 0, 'all_passed' => true];
+                $docSum = $doc_summary_map[$c['id']] ?? ['required' => 0, 'uploaded' => 0, 'approved' => 0, 'rejected' => 0, 'all_approved' => true];
+                ?>
+                <td class="px-6 py-4 text-center">
+                  <div class="flex flex-col items-center gap-1.5">
+                    <?php if ($examSum['total'] === 0): ?>
+                      <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-indigo-50 border border-indigo-200 text-indigo-700">Tanpa Ujian</span>
+                    <?php elseif ($examSum['failed'] > 0): ?>
+                      <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-red-50 border border-red-200 text-red-700">Ujian: Gagal</span>
+                    <?php elseif ($examSum['all_passed']): ?>
+                      <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700">Ujian: <?= $examSum['passed'] ?>/<?= $examSum['total'] ?> Lolos</span>
+                    <?php else: ?>
+                      <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 border border-slate-200 text-slate-600">Ujian: <?= $examSum['passed'] ?>/<?= $examSum['total'] ?></span>
+                    <?php endif; ?>
+
+                    <a data-spa href="<?= getBaseUrl('/admin/verifications/detail?id=' . $c['id']) ?>" class="hover:opacity-80 transition-opacity" title="Lihat detail berkas pendaftar">
+                      <?php if ($docSum['required'] === 0): ?>
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 border border-slate-200 text-slate-500">Berkas: Tidak Ada</span>
+                      <?php elseif ($docSum['all_approved']): ?>
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700">Berkas: Lengkap (<?= $docSum['approved'] ?>/<?= $docSum['required'] ?>)</span>
+                      <?php elseif ($docSum['rejected'] > 0): ?>
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-red-50 border border-red-200 text-red-700">Berkas: Ada Ditolak</span>
+                      <?php elseif ($docSum['uploaded'] > 0): ?>
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 border border-amber-200 text-amber-700">Berkas: <?= $docSum['approved'] ?>/<?= $docSum['required'] ?> Valid</span>
+                      <?php else: ?>
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 border border-slate-200 text-slate-500">Berkas: Belum Unggah</span>
+                      <?php endif; ?>
+                    </a>
+                  </div>
+                </td>
                 <td class="px-6 py-4 text-center">
                   <?php if ($c['selection_status'] === 'Lulus'): ?>
                     <span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 border border-emerald-300 text-emerald-700">Lulus</span>
@@ -129,7 +161,7 @@ $activeTab = $_GET['tab'] ?? 'scoring';
                       class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-[10px] font-bold text-white rounded-full transition-colors cursor-pointer shadow-sm">
                       📝 Penilaian
                     </button>
-                    <form action="<?= getBaseUrl('/admin/selection/publish') ?>" method="POST" class="inline">
+                    <form action="<?= getBaseUrl('/admin/selection/publish') ?>" method="POST" class="inline" onsubmit="return handlePublishSubmit(event, <?= (int)$c['is_published'] === 1 ? '0' : '1' ?>, <?= htmlspecialchars(json_encode($c['selection_status'] ?? 'Pending')) ?>, <?= $docSum['all_approved'] ? 'true' : 'false' ?>, <?= (int)$docSum['approved'] ?>, <?= (int)$docSum['required'] ?>)">
                       <input type="hidden" name="registration_id" value="<?= $c['id'] ?>">
                       <input type="hidden" name="is_published" value="<?= (int)$c['is_published'] === 1 ? '0' : '1' ?>">
                       <input type="hidden" name="wave_id" value="<?= htmlspecialchars((string)($selectedWaveId ?? '')) ?>">
@@ -328,6 +360,29 @@ $activeTab = $_GET['tab'] ?? 'scoring';
       card.classList.remove('scale-95', 'opacity-0');
       card.classList.add('scale-100', 'opacity-100');
     }, 10);
+  }
+
+  function handlePublishSubmit(event, nextPublish, selectionStatus, docsAllApproved, docsApproved, docsRequired) {
+    if (nextPublish === 1 && (selectionStatus === 'Lulus' || selectionStatus === 'Cadangan') && !docsAllApproved) {
+      event.preventDefault();
+      const form = event.target;
+      Swal.fire({
+        icon: 'warning',
+        title: 'Berkas Belum Lengkap / Valid',
+        text: `Status berkas pendaftar baru ${docsApproved} dari ${docsRequired} dokumen yang disetujui. Apakah Anda yakin tetap ingin menerbitkan status ${selectionStatus}?`,
+        showCancelButton: true,
+        confirmButtonColor: '#4f46e5',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Ya, Tetap Publish',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+      return false;
+    }
+    return true;
   }
 
   function closeScoringModal() {

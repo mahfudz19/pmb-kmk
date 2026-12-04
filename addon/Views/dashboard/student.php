@@ -82,9 +82,8 @@
         <!-- Line behind (desktop only) -->
         <div class="hidden md:block absolute top-[18px] left-[5%] right-[5%] h-0.5 bg-slate-100 -z-1"></div>
 
-        <!-- Step 1 -->
         <?php
-        $step1_done = in_array($state, ['belum_bayar', 'verifikasi_pembayaran', 'upload_berkas', 'verifikasi_berkas', 'ujian_seleksi', 'lolos', 'tidak_lolos']);
+        $step1_done = in_array($state, ['belum_bayar', 'verifikasi_pembayaran', 'ujian_seleksi', 'upload_berkas', 'verifikasi_berkas', 'menunggu_pengumuman', 'lolos', 'tidak_lolos']);
         $step1_active = in_array($state, ['belum_daftar', 'draft']);
         $step1_editable = !in_array($state, ['lolos', 'tidak_lolos']);
         ?>
@@ -111,9 +110,8 @@
       </div>
     <?php endif; ?>
 
-    <!-- Step 2 -->
     <?php
-    $step2_done = in_array($state, ['upload_berkas', 'verifikasi_berkas', 'ujian_seleksi', 'lolos', 'tidak_lolos']);
+    $step2_done = in_array($state, ['ujian_seleksi', 'upload_berkas', 'verifikasi_berkas', 'menunggu_pengumuman', 'lolos', 'tidak_lolos']);
     $step2_active = in_array($state, ['belum_bayar', 'verifikasi_pembayaran']);
     ?>
     <div class="flex md:flex-col items-center gap-4 md:gap-2 flex-1 w-full text-left md:text-center z-10">
@@ -126,51 +124,49 @@
       </div>
     </div>
 
-    <!-- Step 3 -->
     <?php
-    $step3_done = in_array($state, ['ujian_seleksi', 'lolos', 'tidak_lolos']);
-    $step3_active = in_array($state, ['upload_berkas', 'verifikasi_berkas']);
-    $step3_clickable = ($step3_done || $step3_active);
+    $step3_done = in_array($state, ['upload_berkas', 'verifikasi_berkas', 'menunggu_pengumuman', 'lolos', 'tidak_lolos']);
+    $step3_active = ($state === 'ujian_seleksi');
     ?>
-    <?php if ($step3_clickable): ?>
+    <div class="flex md:flex-col items-center gap-4 md:gap-2 flex-1 w-full text-left md:text-center z-10">
+      <span class="flex items-center justify-center w-9 h-9 rounded-full font-bold text-sm transition-all <?= $step3_done ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : ($step3_active ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-400') ?>">
+        <?= $step3_done ? '✓' : '3' ?>
+      </span>
+      <div>
+        <h4 class="text-xs font-bold text-slate-800 leading-tight">Ujian Seleksi</h4>
+        <span class="text-[10px] text-slate-400 font-medium block">Tes Tulis / Wawancara</span>
+      </div>
+    </div>
+
+    <?php
+    $step4_done = in_array($state, ['menunggu_pengumuman', 'lolos', 'tidak_lolos']);
+    $step4_active = in_array($state, ['upload_berkas', 'verifikasi_berkas']);
+    $step4_clickable = ($step4_done || $step4_active);
+    ?>
+    <?php if ($step4_clickable): ?>
       <a data-spa href="<?= getBaseUrl('/pendaftaran/dokumen') ?>" class="flex md:flex-col items-center gap-4 md:gap-2 flex-1 w-full text-left md:text-center z-10 hover:opacity-80 transition-opacity">
       <?php else: ?>
         <div class="flex md:flex-col items-center gap-4 md:gap-2 flex-1 w-full text-left md:text-center z-10">
         <?php endif; ?>
-        <span class="flex items-center justify-center w-9 h-9 rounded-full font-bold text-sm transition-all <?= $step3_done ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : ($step3_active ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-400') ?>">
-          <?= $step3_done ? '✓' : '3' ?>
+        <span class="flex items-center justify-center w-9 h-9 rounded-full font-bold text-sm transition-all <?= $step4_done ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : ($step4_active ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-400') ?>">
+          <?= $step4_done ? '✓' : '4' ?>
         </span>
         <div>
           <h4 class="text-xs font-bold text-slate-800 leading-tight">Unggah Berkas</h4>
           <span class="text-[10px] text-slate-400 font-medium block">Scan Raport / Ijazah</span>
         </div>
-        <?php if ($step3_clickable): ?>
+        <?php if ($step4_clickable): ?>
       </a>
     <?php else: ?>
     </div>
   <?php endif; ?>
 
-  <!-- Step 4 -->
   <?php
-    $step4_done = in_array($state, ['lolos', 'tidak_lolos']);
-    $step4_active = ($state === 'ujian_seleksi');
-  ?>
-  <div class="flex md:flex-col items-center gap-4 md:gap-2 flex-1 w-full text-left md:text-center z-10">
-    <span class="flex items-center justify-center w-9 h-9 rounded-full font-bold text-sm transition-all <?= $step4_done ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : ($step4_active ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-400') ?>">
-      <?= $step4_done ? '✓' : '4' ?>
-    </span>
-    <div>
-      <h4 class="text-xs font-bold text-slate-800 leading-tight">Ujian Seleksi</h4>
-      <span class="text-[10px] text-slate-400 font-medium block">Tes Tulis / Wawancara</span>
-    </div>
-  </div>
-
-  <!-- Step 5 -->
-  <?php
+    $step5_waiting = ($state === 'menunggu_pengumuman');
     $step5_active = in_array($state, ['lolos', 'tidak_lolos']);
   ?>
   <div class="flex md:flex-col items-center gap-4 md:gap-2 flex-1 w-full text-left md:text-center z-10">
-    <span class="flex items-center justify-center w-9 h-9 rounded-full font-bold text-sm transition-all <?= $step5_active ? (($state === 'lolos') ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : 'bg-red-500 text-white shadow-sm shadow-red-200') : 'bg-slate-100 text-slate-400' ?>">
+    <span class="flex items-center justify-center w-9 h-9 rounded-full font-bold text-sm transition-all <?= $step5_active ? (($state === 'lolos') ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : 'bg-red-500 text-white shadow-sm shadow-red-200') : ($step5_waiting ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-400') ?>">
       <?= $step5_active ? (($state === 'lolos') ? '✓' : '✗') : '5' ?>
     </span>
     <div>
@@ -204,13 +200,13 @@
         </div>
         <div class="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100/40 space-y-1">
           <span class="text-lg">💳</span>
-          <h4 class="text-xs font-bold text-slate-800">2. Pembayaran & Upload Berkas</h4>
-          <p class="text-[10px] text-slate-500 leading-normal">Bayar biaya administrasi formulir, lalu unggah dokumen kelengkapan berkas pendaftaran Anda.</p>
+          <h4 class="text-xs font-bold text-slate-800">2. Pembayaran & Ujian Seleksi</h4>
+          <p class="text-[10px] text-slate-500 leading-normal">Bayar biaya administrasi formulir, lalu cetak Kartu Ujian dan ikuti tahapan ujian seleksi masuk.</p>
         </div>
         <div class="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100/40 space-y-1">
           <span class="text-lg">⚡</span>
-          <h4 class="text-xs font-bold text-slate-800">3. Ujian Seleksi & Hasil</h4>
-          <p class="text-[10px] text-slate-500 leading-normal">Mengikuti tahapan ujian seleksi masuk dan dapatkan pengumuman hasil kelulusan langsung di portal ini.</p>
+          <h4 class="text-xs font-bold text-slate-800">3. Unggah Berkas & Pengumuman</h4>
+          <p class="text-[10px] text-slate-500 leading-normal">Setelah lolos ujian seleksi, unggah berkas persyaratan untuk verifikasi dan tunggu pengumuman penerimaan.</p>
         </div>
       </div>
 
@@ -385,7 +381,7 @@
         <span class="text-4xl">📎</span>
         <div>
           <h2 class="text-xl font-bold text-slate-900">Unggah Berkas Persyaratan Akademik</h2>
-          <p class="text-sm text-slate-500">Pembayaran pendaftaran Anda telah terkonfirmasi. Silakan upload scan berkas dokumen persyaratan Anda.</p>
+          <p class="text-sm text-slate-500">Selamat! Anda lolos tahapan ujian seleksi. Silakan unggah scan berkas dokumen persyaratan sebagai bahan pertimbangan penerimaan mahasiswa baru.</p>
         </div>
       </div>
 
@@ -476,7 +472,7 @@
         <span class="text-4xl">📝</span>
         <div>
           <h2 class="text-xl font-bold text-slate-900">Kartu Jadwal Ujian Seleksi PMB</h2>
-          <p class="text-sm text-slate-500">Berkas dokumen Anda dinyatakan valid. Silakan ikuti tahapan ujian seleksi masuk di bawah ini.</p>
+          <p class="text-sm text-slate-500">Pembayaran pendaftaran Anda telah terkonfirmasi. Silakan cetak Kartu Ujian dan ikuti tahapan ujian seleksi masuk di bawah ini.</p>
         </div>
       </div>
 
@@ -531,6 +527,25 @@
             🖨️ Cetak Kartu Ujian
           </a>
         </div>
+      </div>
+    </div>
+
+  <?php elseif ($state === 'menunggu_pengumuman'): ?>
+    <div class="text-center space-y-6 py-6 max-w-lg mx-auto">
+      <div class="text-5xl animate-pulse">🎓</div>
+      <div class="space-y-2">
+        <span class="bg-indigo-100 text-indigo-800 text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-wider">Tahap Penilaian Akhir</span>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Menunggu Pengumuman Kelulusan</h2>
+        <p class="text-sm text-slate-500 leading-relaxed">Seluruh tahapan ujian seleksi dan verifikasi berkas persyaratan Anda telah selesai dan dinyatakan lengkap. Panitia PMB sedang melakukan peninjauan akhir untuk menentukan keputusan penerimaan Anda.</p>
+      </div>
+      <div class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 text-xs px-4 py-2 rounded-full font-bold">
+        <span class="h-2 w-2 rounded-full bg-indigo-500 animate-ping"></span>
+        Menunggu Pengumuman Resmi Panitia
+      </div>
+      <div class="pt-2">
+        <a data-spa href="<?= getBaseUrl('/pendaftaran/dokumen') ?>" class="inline-flex items-center justify-center px-6 py-3 border border-slate-200 rounded-full shadow-sm text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all hover:-translate-y-0.5 cursor-pointer">
+          👁️ Lihat Berkas Saya
+        </a>
       </div>
     </div>
 

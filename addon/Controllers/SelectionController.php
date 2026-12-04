@@ -105,6 +105,7 @@ class SelectionController
 
         $candidateIds = array_column($candidates, 'id');
         $examResultsMap = [];
+        $docsByReg = [];
         if (!empty($candidateIds)) {
             $placeholders = implode(',', array_fill(0, count($candidateIds), '?'));
             $stmt = $db->prepare("SELECT * FROM registration_exam_results WHERE registration_id IN ($placeholders)");
@@ -112,6 +113,87 @@ class SelectionController
             foreach ($stmt->fetchAll() as $r) {
                 $examResultsMap[$r['registration_id']][$r['stage_index']] = $r['status'];
             }
+
+            $stmtDocs = $db->prepare("SELECT registration_id, document_type_id, study_program_id, status FROM registration_documents WHERE registration_id IN ($placeholders)");
+            $stmtDocs->execute($candidateIds);
+            foreach ($stmtDocs->fetchAll() as $d) {
+                $key = (int)$d['document_type_id'] . '_' . ($d['study_program_id'] ?? 'global');
+                $docsByReg[$d['registration_id']][$key] = $d['status'];
+            }
+        }
+
+        $wspMap = [];
+        $waveIds = array_values(array_unique(array_filter(array_column($candidates, 'wave_id'))));
+        if (!empty($waveIds)) {
+            $wavePlaceholders = implode(',', array_fill(0, count($waveIds), '?'));
+            $stmtWsp = $db->prepare("SELECT wave_id, study_program_id, required_documents FROM wave_study_programs WHERE wave_id IN ($wavePlaceholders)");
+            $stmtWsp->execute($waveIds);
+            foreach ($stmtWsp->fetchAll() as $wsp) {
+                $wspMap[$wsp['wave_id']][$wsp['study_program_id']] = json_decode($wsp['required_documents'] ?? '[]', true) ?: [];
+            }
+        }
+
+        $examSummaryMap = [];
+        $docSummaryMap = [];
+        foreach ($candidates as $c) {
+            $cid = (int)$c['id'];
+            $wid = $c['wave_id'];
+            $stages = $wavesMap[$wid] ?? [];
+            $totalStages = count($stages);
+            $passedStages = 0;
+            $failedStages = 0;
+            foreach ($stages as $stg) {
+                $sNum = $stg['stage_number'] ?? null;
+                $sStatus = $sNum !== null ? ($examResultsMap[$cid][$sNum] ?? 'Pending') : 'Pending';
+                if ($sStatus === 'Lulus') {
+                    $passedStages++;
+                } elseif ($sStatus === 'Tidak Lulus') {
+                    $failedStages++;
+                }
+            }
+            $examSummaryMap[$cid] = [
+                'total' => $totalStages,
+                'passed' => $passedStages,
+                'failed' => $failedStages,
+                'all_passed' => ($totalStages === 0 || $passedStages >= $totalStages)
+            ];
+
+            $prodiIds = array_unique(array_filter([
+                !empty($c['program1_id']) ? (int)$c['program1_id'] : null,
+                !empty($c['program2_id']) ? (int)$c['program2_id'] : null,
+                !empty($c['program3_id']) ? (int)$c['program3_id'] : null
+            ]));
+            $reqDocKeys = [];
+            foreach ($prodiIds as $pid) {
+                foreach ($wspMap[$wid][$pid] ?? [] as $rd) {
+                    if (isset($rd['document_type_id'])) {
+                        $reqDocKeys[] = (int)$rd['document_type_id'] . '_global';
+                    }
+                }
+            }
+            $reqDocKeys = array_unique($reqDocKeys);
+            $reqCount = count($reqDocKeys);
+            $uploadedCount = 0;
+            $approvedCount = 0;
+            $rejectedCount = 0;
+            foreach ($reqDocKeys as $dk) {
+                $docStatus = $docsByReg[$cid][$dk] ?? null;
+                if ($docStatus !== null) {
+                    $uploadedCount++;
+                    if ($docStatus === 'Approved') {
+                        $approvedCount++;
+                    } elseif ($docStatus === 'Rejected') {
+                        $rejectedCount++;
+                    }
+                }
+            }
+            $docSummaryMap[$cid] = [
+                'required' => $reqCount,
+                'uploaded' => $uploadedCount,
+                'approved' => $approvedCount,
+                'rejected' => $rejectedCount,
+                'all_approved' => ($reqCount === 0 || $approvedCount >= $reqCount)
+            ];
         }
 
         return $response->renderPage([
@@ -124,11 +206,58 @@ class SelectionController
             'totalCount' => $totalCount,
             'limit' => $limit,
             'waves_map' => $wavesMap,
-            'exam_results_map' => $examResultsMap
+            'exam_results_map' => $examResultsMap,
+            'exam_summary_map' => $examSummaryMap,
+            'doc_summary_map' => $docSummaryMap
         ], [
             'path' => '/admin/selection',
             'meta' => ['title' => 'Penilaian & Kelulusan PMB | ' . env('APP_NAME')]
         ]);
+    }
+
+    private function areAllExamStagesPassed(int $regId): bool
+    {
+        $registration = $this->registrations->find($regId);
+        if (!$registration || empty($registration['wave_id'])) {
+            return false;
+        }
+
+        $db = $this->registrations->getDb();
+        $stmtWave = $db->prepare("SELECT exam_stages FROM waves WHERE id = :id LIMIT 1");
+        $stmtWave->execute(['id' => $registration['wave_id']]);
+        $wave = $stmtWave->fetch();
+        $stages = json_decode($wave['exam_stages'] ?? '[]', true) ?: [];
+        if (empty($stages)) {
+            return false;
+        }
+
+        $stmtExam = $db->prepare("SELECT stage_index, status FROM registration_exam_results WHERE registration_id = :reg_id");
+        $stmtExam->execute(['reg_id' => $regId]);
+        $statusMap = [];
+        foreach ($stmtExam->fetchAll() as $er) {
+            $statusMap[$er['stage_index']] = $er['status'];
+        }
+
+        foreach ($stages as $stg) {
+            $stageNum = $stg['stage_number'] ?? null;
+            if ($stageNum === null || ($statusMap[$stageNum] ?? 'Pending') !== 'Lulus') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function notifyExamPassedForDocumentUpload(int $regId): void
+    {
+        $registration = $this->registrations->find($regId);
+        if (!$registration) {
+            return;
+        }
+        $userId = $registration['user_id'];
+        $title = 'Lolos Tahap Ujian Seleksi';
+        $message = 'Selamat! Anda dinyatakan lolos seluruh tahapan ujian seleksi. Silakan unggah berkas persyaratan Anda sebagai bahan pertimbangan penerimaan mahasiswa baru.';
+        send_system_notification($userId, $title, $message, 'success');
+        send_email_notification($userId, $registration['email'], $title, $message);
     }
 
     public function saveScoresAndStatus(Request $request, Response $response): RedirectResponse
@@ -171,6 +300,7 @@ class SelectionController
 
         $db = $this->registrations->getDb();
         if (is_array($stages)) {
+            $wasAllPassed = $this->areAllExamStagesPassed($regId);
             foreach ($stages as $stageIndex => $stageStatus) {
                 if (in_array($stageStatus, ['Lulus', 'Tidak Lulus', 'Pending'], true)) {
                     $stmt = $db->prepare("SELECT * FROM registration_exam_results WHERE registration_id = :reg_id AND stage_index = :stage_index LIMIT 1");
@@ -198,6 +328,9 @@ class SelectionController
                     }
                 }
             }
+            if (!$wasAllPassed && $this->areAllExamStagesPassed($regId)) {
+                $this->notifyExamPassedForDocumentUpload($regId);
+            }
         }
 
         $targetWaveId = $request->input('wave_id');
@@ -222,6 +355,7 @@ class SelectionController
         $db = $this->registrations->getDb();
 
         if (is_array($stages)) {
+            $wasAllPassed = $this->areAllExamStagesPassed($regId);
             foreach ($stages as $stageIndex => $stageStatus) {
                 if (in_array($stageStatus, ['Lulus', 'Tidak Lulus', 'Pending'], true)) {
                     $stmt = $db->prepare("SELECT * FROM registration_exam_results WHERE registration_id = :reg_id AND stage_index = :stage_index LIMIT 1");
@@ -248,6 +382,9 @@ class SelectionController
                         ]);
                     }
                 }
+            }
+            if (!$wasAllPassed && $this->areAllExamStagesPassed($regId)) {
+                $this->notifyExamPassedForDocumentUpload($regId);
             }
         }
 

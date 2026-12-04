@@ -18,6 +18,51 @@ class DocumentController
         private DocumentTypeModel $documentTypes
     ) {}
 
+    private function checkUploadEligibility(array $registration): ?string
+    {
+        if ($registration['status'] === 'Draft') {
+            return 'Silakan lengkapi dan kunci formulir pendaftaran terlebih dahulu.';
+        }
+
+        $db = $this->registrations->getDb();
+        $wave = null;
+        if (!empty($registration['wave_id'])) {
+            $stmtWave = $db->prepare("SELECT * FROM waves WHERE id = :id LIMIT 1");
+            $stmtWave->execute(['id' => $registration['wave_id']]);
+            $wave = $stmtWave->fetch() ?: null;
+        }
+
+        $hasFee = $wave && !empty($wave['registration_fee_total']) && (float)$wave['registration_fee_total'] > 0;
+        if ($hasFee) {
+            $stmtPay = $db->prepare("SELECT status FROM registration_payments WHERE registration_id = :reg_id ORDER BY id DESC LIMIT 1");
+            $stmtPay->execute(['reg_id' => $registration['id']]);
+            $pay = $stmtPay->fetch();
+            if (!$pay || $pay['status'] !== 'Approved') {
+                return 'Pembayaran biaya formulir Anda harus disetujui terlebih dahulu.';
+            }
+        }
+
+        $examStages = json_decode($wave['exam_stages'] ?? '[]', true) ?: [];
+        if (!empty($examStages)) {
+            $stmtExam = $db->prepare("SELECT stage_index, status FROM registration_exam_results WHERE registration_id = :reg_id");
+            $stmtExam->execute(['reg_id' => $registration['id']]);
+            $examStatusByStage = [];
+            foreach ($stmtExam->fetchAll() as $er) {
+                $examStatusByStage[$er['stage_index']] = $er['status'];
+            }
+
+            foreach ($examStages as $stg) {
+                $stageNum = $stg['stage_number'] ?? null;
+                $stageStatus = $stageNum !== null ? ($examStatusByStage[$stageNum] ?? 'Pending') : 'Pending';
+                if ($stageStatus !== 'Lulus') {
+                    return 'Unggah berkas baru dapat dilakukan setelah Anda dinyatakan lolos seluruh tahapan ujian seleksi.';
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function showUploadPage(Request $request, Response $response): View|RedirectResponse
     {
         $userId = $_SESSION['auth.user_id'] ?? null;
@@ -27,8 +72,12 @@ class DocumentController
 
         $registration = $this->registrations->findByUserId($userId);
 
-        if (!$registration || $registration['status'] === 'Draft') {
+        if (!$registration) {
             return $response->redirect('/dashboard?error=Silakan+lengkapi+dan+kunci+formulir+pendaftaran+terlebih+dahulu.');
+        }
+
+        if ($eligibilityError = $this->checkUploadEligibility($registration)) {
+            return $response->redirect('/dashboard?error=' . urlencode($eligibilityError));
         }
 
         $regId = $registration['id'];
@@ -117,6 +166,11 @@ class DocumentController
         if (!$registration) {
             $response->setStatusCode(400);
             return $response->json(['success' => false, 'message' => 'Pendaftaran tidak ditemukan']);
+        }
+
+        if ($eligibilityError = $this->checkUploadEligibility($registration)) {
+            $response->setStatusCode(403);
+            return $response->json(['success' => false, 'message' => $eligibilityError]);
         }
 
         $documentTypeId = (int) $request->input('document_type_id');
@@ -530,8 +584,8 @@ class DocumentController
                     }
                 }
                 if ($allApproved) {
-                    send_system_notification($userId, 'Berkas Akademik Disetujui', 'Seluruh berkas dokumen akademik Anda dinyatakan valid. Silakan ikuti tes CBT / ujian seleksi.', 'success');
-                    send_email_notification($userId, $registration['email'], 'Berkas Akademik Disetujui', 'Seluruh berkas dokumen akademik Anda dinyatakan valid. Silakan ikuti tes CBT / ujian seleksi.');
+                    send_system_notification($userId, 'Berkas Persyaratan Disetujui', 'Seluruh berkas persyaratan Anda telah dinyatakan valid. Silakan tunggu pengumuman resmi penerimaan mahasiswa baru.', 'success');
+                    send_email_notification($userId, $registration['email'], 'Berkas Persyaratan Disetujui', 'Seluruh berkas persyaratan Anda telah dinyatakan valid. Silakan tunggu pengumuman resmi penerimaan mahasiswa baru.');
                 }
             }
         }

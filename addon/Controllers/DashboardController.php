@@ -280,57 +280,78 @@ class DashboardController
             } else if ($registration['status'] === 'Draft') {
                 $state = 'draft';
             } else if ($registration['status'] === 'Submitted') {
-                $hasFee = $wave && !empty($wave['registration_fee_total']) && (float)$wave['registration_fee_total'] > 0;
-                if (!$hasFee || ($payment && $payment['status'] === 'Approved')) {
-                    $allRequiredUploaded = true;
-                    $allRequiredApproved = true;
-
-                    $requiredDocKeys = [];
-                    foreach ($waveStudyPrograms as $wsp) {
-                        $reqDocs = json_decode($wsp['required_documents'] ?? '[]', true) ?: [];
-                        foreach ($reqDocs as $rd) {
-                            if (isset($rd['document_type_id'])) {
-                                $requiredDocKeys[] = (int)$rd['document_type_id'] . '_global';
-                            }
-                        }
-                    }
-                    $requiredDocKeys = array_unique($requiredDocKeys);
-
-                    foreach ($requiredDocKeys as $key) {
-                        $doc = $uploadedDocs[$key] ?? null;
-                        if (!$doc) {
-                            $allRequiredUploaded = false;
-                            $allRequiredApproved = false;
-                        } else {
-                            if ($doc['status'] !== 'Approved') {
-                                $allRequiredApproved = false;
-                            }
-                        }
-                    }
-
-                    if (!$allRequiredUploaded) {
-                        $state = 'upload_berkas';
-                    } else if (!$allRequiredApproved) {
-                        $state = 'verifikasi_berkas';
-                    } else {
-                        $state = 'ujian_seleksi';
-                        if ($selectionResult && (int)$selectionResult['is_published'] === 1) {
-                            if ($selectionResult['status'] === 'Lulus') {
-                                $state = 'lolos';
-                            } else if ($selectionResult['status'] === 'Tidak Lulus') {
-                                $state = 'tidak_lolos';
-                            } else if ($selectionResult['status'] === 'Cadangan') {
-                                $state = 'lolos';
-                            }
-                        }
-                    }
+                if ($selectionResult && (int)$selectionResult['is_published'] === 1 && in_array($selectionResult['status'], ['Lulus', 'Tidak Lulus', 'Cadangan'], true)) {
+                    $state = ($selectionResult['status'] === 'Tidak Lulus') ? 'tidak_lolos' : 'lolos';
                 } else {
-                    if (!$payment || empty($payment['file_path'])) {
-                        $state = 'belum_bayar';
-                    } else if ($payment['status'] === 'Pending') {
-                        $state = 'verifikasi_pembayaran';
-                    } else if ($payment['status'] === 'Rejected') {
-                        $state = 'belum_bayar';
+                    $hasFee = $wave && !empty($wave['registration_fee_total']) && (float)$wave['registration_fee_total'] > 0;
+                    if (!$hasFee || ($payment && $payment['status'] === 'Approved')) {
+                        $examStages = json_decode($wave['exam_stages'] ?? '[]', true) ?: [];
+                        $examStatusByStage = [];
+                        foreach ($examResults as $er) {
+                            $examStatusByStage[$er['stage_index']] = $er['status'];
+                        }
+
+                        $allExamStagesPassed = true;
+                        if (!empty($examStages)) {
+                            foreach ($examStages as $stg) {
+                                $stageNum = $stg['stage_number'] ?? null;
+                                $stageStatus = $stageNum !== null ? ($examStatusByStage[$stageNum] ?? 'Pending') : 'Pending';
+                                if ($stageStatus !== 'Lulus') {
+                                    $allExamStagesPassed = false;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!$allExamStagesPassed) {
+                            $state = 'ujian_seleksi';
+                        } else {
+                            $allRequiredUploaded = true;
+                            $allRequiredApproved = true;
+                            $hasRejectedDoc = false;
+
+                            $requiredDocKeys = [];
+                            foreach ($waveStudyPrograms as $wsp) {
+                                $reqDocs = json_decode($wsp['required_documents'] ?? '[]', true) ?: [];
+                                foreach ($reqDocs as $rd) {
+                                    if (isset($rd['document_type_id'])) {
+                                        $requiredDocKeys[] = (int)$rd['document_type_id'] . '_global';
+                                    }
+                                }
+                            }
+                            $requiredDocKeys = array_unique($requiredDocKeys);
+
+                            foreach ($requiredDocKeys as $key) {
+                                $doc = $uploadedDocs[$key] ?? null;
+                                if (!$doc) {
+                                    $allRequiredUploaded = false;
+                                    $allRequiredApproved = false;
+                                } else {
+                                    if ($doc['status'] === 'Rejected') {
+                                        $hasRejectedDoc = true;
+                                        $allRequiredApproved = false;
+                                    } elseif ($doc['status'] !== 'Approved') {
+                                        $allRequiredApproved = false;
+                                    }
+                                }
+                            }
+
+                            if (!$allRequiredUploaded || $hasRejectedDoc) {
+                                $state = 'upload_berkas';
+                            } else if (!$allRequiredApproved) {
+                                $state = 'verifikasi_berkas';
+                            } else {
+                                $state = 'menunggu_pengumuman';
+                            }
+                        }
+                    } else {
+                        if (!$payment || empty($payment['file_path'])) {
+                            $state = 'belum_bayar';
+                        } else if ($payment['status'] === 'Pending') {
+                            $state = 'verifikasi_pembayaran';
+                        } else if ($payment['status'] === 'Rejected') {
+                            $state = 'belum_bayar';
+                        }
                     }
                 }
             }
